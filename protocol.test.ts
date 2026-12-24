@@ -1,4 +1,6 @@
-import { assert, assertEquals } from "jsr:@std/assert";
+import { deepStrictEqual as assertEquals, ok as assert } from "node:assert/strict";
+import { transform } from "esbuild";
+import { test } from "vitest";
 import {
   CHILD_SOURCE,
   DEFAULT_SLUGS,
@@ -15,18 +17,18 @@ import {
 
 const U = (q: string) => "https://arena.benchmarks.law/" + q;
 
-Deno.test("parseState: no e param -> two defaults", () => {
+test("parseState: no e param -> two defaults", () => {
   assertEquals(parseState(U("")), ["superdoc", "eigenpal"]);
 });
 
-Deno.test("parseState: three valid slugs are kept", () => {
+test("parseState: three valid slugs are kept", () => {
   assertEquals(
     parseState(U("?e=plate,folio,wordcraft")),
     ["plate", "folio", "wordcraft"],
   );
 });
 
-Deno.test("parseState: invalid slugs fall back to positional defaults", () => {
+test("parseState: invalid slugs fall back to positional defaults", () => {
   assertEquals(
     parseState(U("?e=plate,nope,wordcraft")),
     ["plate", "eigenpal", "wordcraft"],
@@ -34,29 +36,29 @@ Deno.test("parseState: invalid slugs fall back to positional defaults", () => {
   assertEquals(parseState(U("?e=nope,nope")), ["superdoc", "eigenpal"]);
 });
 
-Deno.test("parseState: more than three slugs are truncated", () => {
+test("parseState: more than three slugs are truncated", () => {
   assertEquals(
     parseState(U("?e=plate,folio,wordcraft,docen")),
     ["plate", "folio", "wordcraft"],
   );
 });
 
-Deno.test("parseState: fewer than two slugs are padded", () => {
+test("parseState: fewer than two slugs are padded", () => {
   assertEquals(parseState(U("?e=plate")), ["plate", "eigenpal"]);
   assertEquals(parseState(U("?e=")), ["superdoc", "eigenpal"]);
 });
 
-Deno.test("parseState: duplicate slugs are kept", () => {
+test("parseState: duplicate slugs are kept", () => {
   assertEquals(parseState(U("?e=superdoc,superdoc")), ["superdoc", "superdoc"]);
 });
 
-Deno.test("serializeState round-trips through parseState", () => {
+test("serializeState round-trips through parseState", () => {
   const slugs = ["docxodus", "eigenpal", "plate"];
   assertEquals(serializeState(slugs), "?e=docxodus,eigenpal,plate");
   assertEquals(parseState(U(serializeState(slugs))), slugs);
 });
 
-Deno.test("parseChildMessage accepts child message shapes including exported", () => {
+test("parseChildMessage accepts child message shapes including exported", () => {
   assert(
     parseChildMessage({
       source: "open-docs",
@@ -117,7 +119,7 @@ Deno.test("parseChildMessage accepts child message shapes including exported", (
   );
 });
 
-Deno.test("parseChildMessage rejects anything else", () => {
+test("parseChildMessage rejects anything else", () => {
   assertEquals(parseChildMessage(null), false);
   assertEquals(parseChildMessage("open-docs"), false);
   assertEquals(
@@ -185,7 +187,7 @@ Deno.test("parseChildMessage rejects anything else", () => {
   );
 });
 
-Deno.test("makeOpen, makeSample, makeExport, and makeMenu build parent messages", () => {
+test("makeOpen, makeSample, makeExport, and makeMenu build parent messages", () => {
   const bytes = new Uint8Array([1, 2, 3]).buffer;
   const open = makeOpen("memo.docx", bytes);
   assertEquals(open.source, PARENT_SOURCE);
@@ -206,13 +208,13 @@ Deno.test("makeOpen, makeSample, makeExport, and makeMenu build parent messages"
   assertEquals(DEFAULT_SLUGS, ["superdoc", "eigenpal", "docxodus"]);
 });
 
-Deno.test("styles: attribute selectors with numeric values are quoted (unquoted digits are invalid CSS)", async () => {
+test("styles: attribute selectors with numeric values are quoted (unquoted digits are invalid CSS)", async () => {
   const { CSS } = await import("./styles.ts");
   const bad = CSS.match(/\[[a-z-]+=\d[^\]]*\]/g);
   if (bad) throw new Error(`unquoted numeric attribute selectors: ${bad.join(", ")}`);
 });
 
-Deno.test("engines: the five added to open-docs on 2026-11-18 are offered, once each", async () => {
+test("engines: the five added to open-docs on 2026-11-18 are offered, once each", async () => {
   const { engines, engineSlugs, getEngine } = await import("./engines.ts");
   for (const slug of ["react-docx", "univer", "opendoc", "betteroffice", "onlyoffice"]) {
     assert(engineSlugs.includes(slug), `${slug} is missing from the arena`);
@@ -224,19 +226,16 @@ Deno.test("engines: the five added to open-docs on 2026-11-18 are offered, once 
   assertEquals(new Set(engineSlugs).size, engineSlugs.length);
 });
 
-Deno.test("every arena engine has a vendor note on benchmarks.law, at the open-docs registry's anchor", async () => {
+test("every arena engine has a vendor note on benchmarks.law, at the open-docs registry's anchor", async () => {
   const { engines, vendorNote } = await import("./engines.ts");
   // The registry is the source the anchors were copied from: every engine's link must be the one it gives
   // (outside review, 2026-11-23: a wrong anchor lands at the top of the page and no test saw it).
   // Live on purpose: a pinned copy would agree with itself and miss the drift this test exists to catch.
-  const res = await fetch("https://esm.town/v/arthrod/open-docs/server/registry.ts", { redirect: "manual" });
-  await res.body?.cancel();
-  const loc = res.headers.get("location");
+  const res = await fetch("https://raw.githubusercontent.com/arthrod/open-docs/main/server/registry.ts");
   // Fail with the reason, not with an import error on an HTML error page (Gitar on #17).
-  if (!(res.status === 200 || (res.status >= 300 && res.status < 400 && loc))) {
-    throw new Error(`esm.town answered ${res.status} for the open-docs registry; the comparison needs the network`);
-  }
-  const registry = await import(new URL(loc ?? "/v/arthrod/open-docs/server/registry.ts", "https://esm.town").href);
+  if (!res.ok) throw new Error(`GitHub answered ${res.status} for the open-docs registry; the comparison needs the network`);
+  const { code } = await transform(await res.text(), { loader: "ts", format: "esm" });
+  const registry = await import(/* @vite-ignore */ `data:text/javascript,${encodeURIComponent(code)}`);
   for (const e of engines) {
     const want = registry.vendorNote(e.slug);
     if (!want) throw new Error(`${e.slug}: the registry has no vendor note for it`);
@@ -245,13 +244,13 @@ Deno.test("every arena engine has a vendor note on benchmarks.law, at the open-d
   for (const s of ["nope", "constructor", "toString"]) if (vendorNote(s) !== null) throw new Error(`unknown slug ${s}`);
 });
 
-Deno.test("a section not yet published gets no link, never one to the top of the page", async () => {
+test("a section not yet published gets no link, never one to the top of the page", async () => {
   const { vendorNote } = await import("./engines.ts");
   if (vendorNote("plate", new Set(["plate"])) !== null) throw new Error("linked before its section is published");
   if (vendorNote("plate", new Set(["folio"])) === null) throw new Error("another engine's pending section hid this one");
 });
 
-Deno.test("styles: the licence chip, the only link to an engine's vendor note, is never hidden; narrow panes show it as a small 'i'", async () => {
+test("styles: the licence chip, the only link to an engine's vendor note, is never hidden; narrow panes show it as a small 'i'", async () => {
   // Outside review, 2026-11-23: below 1300 px the chip was display:none, so the vendor note had no link at all.
   const { CSS } = await import("./styles.ts");
   const flat = CSS.replace(/\/\*[\s\S]*?\*\//g, "");

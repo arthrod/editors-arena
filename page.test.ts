@@ -1,8 +1,9 @@
-import { assert, assertEquals } from "jsr:@std/assert";
+import { deepStrictEqual as assertEquals, ok as assert } from "node:assert/strict";
+import { test } from "vitest";
 
-Deno.env.set("VAL_TOWN_API_KEY", Deno.env.get("VAL_TOWN_API_KEY") ?? "test-only");
+import { page } from "./page.ts";
 
-const fetchPage = Deno.env.get("MAIN_HTTP_TEST_FETCH");
+const fetchPage = process.env.PAGE_TEST_FETCH;
 const HANDLER_IDS = [
   "arena-more",
   "arena-menu",
@@ -25,12 +26,10 @@ async function getHtml(): Promise<string> {
     const res = await fetch("https://arena.benchmarks.law/", { redirect: "follow" });
     return await res.text();
   }
-  const app = (await import("./main.http.ts")).default;
-  const res = await app(new Request("http://localhost/"));
-  return await res.text();
+  return page("/assets/arena.js");
 }
 
-Deno.test("GET / HTML has open-docs SiteNav wordmark and / arena crumb", async () => {
+test("GET / HTML has open-docs SiteNav wordmark and / arena crumb", async () => {
   const html = await getHtml();
   assertEquals(html.includes(`<header class="site-nav od-bar">`), true);
   assertEquals(html.includes(">CHILL<"), true);
@@ -40,7 +39,7 @@ Deno.test("GET / HTML has open-docs SiteNav wordmark and / arena crumb", async (
   assertEquals(html.includes(`class="crumb">/ arena`), true);
 });
 
-Deno.test("GET / HTML: every arena nav menu action has a handler id", async () => {
+test("GET / HTML: every arena nav menu action has a handler id", async () => {
   const html = await getHtml();
   for (const id of HANDLER_IDS) {
     assert(
@@ -50,7 +49,7 @@ Deno.test("GET / HTML: every arena nav menu action has a handler id", async () =
   }
 });
 
-Deno.test("crumb reads / arena and Contact is the last menu item (#5)", async () => {
+test("crumb reads / arena and Contact is the last menu item (#5)", async () => {
   const html = await getHtml();
   assert(html.includes(`<span class="crumb">/ arena</span>`));
   const menu = html.slice(html.indexOf(`id="arena-menu"`));
@@ -59,7 +58,7 @@ Deno.test("crumb reads / arena and Contact is the last menu item (#5)", async ()
   assert(menu.includes(`href="https://arthur.law/contact"`));
 });
 
-Deno.test("the menu has the Blog link, to the editors site's blog, in a new tab", async () => {
+test("the menu has the Blog link, to the editors site's blog, in a new tab", async () => {
   // The one menu item no test covered (outside review, 2026-11-23).
   const html = await getHtml();
   const blog = html.match(/<a role="menuitem" id="arena-menu-blog"[^>]*>([^<]*)<\/a>/);

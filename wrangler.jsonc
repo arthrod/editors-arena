@@ -1,0 +1,13 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "editors-arena",
+	"compatibility_date": "2026-12-24",
+	// Assets only: the page is the same for every visitor, so there is no
+	// Worker script. scripts/build.ts writes dist/, headers are in public/_headers.
+	"assets": { "directory": "./dist" },
+	"workers_dev": true,
+	"preview_urls": true,
+	// arena.benchmarks.law still points at Val Town. At cutover, delete its
+	// CNAME (domains.val.run) in the benchmarks.law zone, then uncomment:
+	// "routes": [{ "pattern": "arena.benchmarks.law", "custom_domain": true }],
+}
