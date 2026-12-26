@@ -1,7 +1,6 @@
 # editors-arena
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-0A0A0A.svg)](LICENSE)
-[![Val Town](https://img.shields.io/badge/val_town-editors--arena-FFD400.svg)](https://arena.benchmarks.law)
 
 Two or three open-source DOCX editors on the same document, side by side. Live
 at https://arena.benchmarks.law.
@@ -93,25 +92,28 @@ react-docx, Univer, OpenDoc, BetterOffice and OnlyOffice were added on 2026-11-2
 ## Development
 
 ```
-vt clone https://www.val.town/x/arthrod/editors-arena
-deno test -A
-deno check --allow-import main.http.ts client/arena.ts
-vt push
+pnpm install
+pnpm run dev        # build, then serve on the Workers runtime
+pnpm run typecheck
+pnpm test           # one test reads the open-docs registry from GitHub
+pnpm run deploy     # typecheck, test, build, deploy to Cloudflare
 ```
+
+The site is a Cloudflare Worker with static assets and no script: `scripts/build.ts`
+writes the page and one hashed browser bundle to `dist/`.
 
 ## Files
 
 ```
-main.http.ts        Hono app: GET / returns the page, /client/* serves modules
+page.ts             the page's HTML
 client/arena.ts     slot grid, lazy iframes, message routing, URL state
 client/protocol.ts  pure helpers (parseState, parseChildMessage, makeOpen, makeMenu, ...)
-protocol_test.ts    Deno tests for the pure helpers
 engines.ts          the fifteen engines, copied from the open-docs registry
 styles.ts           the page's CSS as a string (benchmarks.law design system)
-valtown.d.ts        local copy of the Val Town ambient types
+scripts/build.ts    writes dist/
+public/_headers     response headers
+wrangler.jsonc      the Worker's configuration
+*.test.ts           tests for the page and the pure helpers
 ```
-
-`main.http.ts` imports `https://esm.town`, and Deno 2.9 gates remote
-specifiers behind `--allow-import`, hence the flag.
 
 MIT license.
