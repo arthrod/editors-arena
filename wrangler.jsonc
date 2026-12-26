@@ -7,7 +7,5 @@
 	"assets": { "directory": "./dist" },
 	"workers_dev": true,
 	"preview_urls": true,
-	// arena.benchmarks.law still points at Val Town. At cutover, delete its
-	// CNAME (domains.val.run) in the benchmarks.law zone, then uncomment:
-	// "routes": [{ "pattern": "arena.benchmarks.law", "custom_domain": true }],
+	"routes": [{ "pattern": "arena.benchmarks.law", "custom_domain": true }],
 }
