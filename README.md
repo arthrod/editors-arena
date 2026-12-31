@@ -32,6 +32,11 @@ different engines.
   editor's own menu inside the iframe) and an arrows-out icon (open that engine
   alone in a new tab) sit on the right. Global **Open .docx in all** and
   **Sample in all** stay in the top bar.
+- The top bar's **MENU** links to the editors and viewers sites, the
+  [blog](https://editors.benchmarks.law/blog), the repositories and Contact, in new tabs.
+- A slot's licence chip opens that engine's
+  [vendor note](https://benchmarks.law/editors-trial/vendor-notes) in a new tab, or its
+  repository when it has none. Below 1300 px the chip folds to a boxed "i".
 
 Protocol v2 (open-docs embed mode; this block and the header of `client/protocol.ts` are its only description):
 
