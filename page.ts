@@ -1,20 +1,11 @@
 /**
- * editors-arena — two or three open-source DOCX editors side by side on the
- * same document. Each editor runs unmodified in an iframe pointed at the
- * open-docs val in embed mode (/e/<slug>?embed=1), lazy loaded.
- *
- * GET / returns the page; /client/* serves the browser modules and
- * /engines.ts serves the engine list the client imports.
+ * The arena's one page. It is the same for every visitor, so scripts/build.ts
+ * writes it to dist/index.html once and no server code runs.
  */
-import { Hono } from "npm:hono@4";
-// The one file, not the index: the index also loads std/utils/test.tsx, whose preact import
-// does not resolve under a local Deno (three page tests failed on it).
-import { serveFile } from "https://esm.town/v/std/utils/serve-file.ts";
 import { CSS } from "./styles.ts";
 
-const app = new Hono();
-
-const PAGE = `<!doctype html>
+/** The page, with `clientSrc` as the URL of the bundled client/arena.ts. */
+export const page = (clientSrc: string): string => `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -67,17 +58,6 @@ const PAGE = `<!doctype html>
     <a class="go" href="https://github.com/arthrod/editors-arena" target="_blank" rel="noopener">editors-arena repo →</a>
   </nav>
 </footer>
-<script type="module" src="/client/arena.ts"></script>
+<script type="module" src="${clientSrc}"></script>
 </body>
 </html>`;
-
-app.get("/", (c) => c.html(PAGE));
-
-// Client modules are served straight from the val.
-app.get("/client/*", (c) => serveFile(c.req.path, import.meta.url));
-app.get("/engines.ts", (c) => serveFile(c.req.path, import.meta.url));
-
-// Unwrap Hono errors to see original error details.
-app.onError((err) => Promise.reject(err));
-
-export default app.fetch;
