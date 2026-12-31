@@ -91,6 +91,8 @@ react-docx, Univer, OpenDoc, BetterOffice and OnlyOffice were added on 2026-11-2
 
 ## Development
 
+Needs Node.js 22.18 or later, which runs the TypeScript build script as it is.
+
 ```
 pnpm install
 pnpm run dev        # build, then serve on the Workers runtime
